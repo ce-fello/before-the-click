@@ -1,0 +1,90 @@
+version: '3'
+
+env:
+  GOCACHE: '{{.TASKFILE_DIR}}/.build/go-cache'
+
+tasks:
+  run:
+    aliases: [default]
+    desc: Собрать и запустить До клика на 127.0.0.1:8080
+    deps: [build]
+    cmds: ['"{{.TASKFILE_DIR}}/.build/qr-inspector"']
+
+  phone:
+    desc: Запустить HTTPS для телефона с заданными сертификатами и PUBLIC_ORIGIN
+    deps: [build]
+    preconditions:
+      - sh: |
+          node -e '
+            const value = process.env.PUBLIC_ORIGIN
+            const url = URL.parse(value)
+            process.exitCode = url?.protocol === "https:" && url.origin === value ? 0 : 1
+          '
+        msg: 'Укажите в PUBLIC_ORIGIN полный HTTPS-адрес без пути, например https://localhost:8443'
+      - sh: test -f "$TLS_CERT" && test -r "$TLS_CERT"
+        msg: 'Укажите в TLS_CERT путь к доступному для чтения сертификату'
+      - sh: test -f "$TLS_KEY" && test -r "$TLS_KEY"
+        msg: 'Укажите в TLS_KEY путь к доступному для чтения приватному ключу'
+    env:
+      BIND_IP: '{{.BIND_IP | default "0.0.0.0"}}'
+      PORT: '{{.PORT | default "8443"}}'
+    cmds: ['"{{.TASKFILE_DIR}}/.build/qr-inspector"']
+
+  build:
+    desc: Собрать фронтенд и единый Go-бинарник
+    cmds:
+      - task: web:build
+      - node scripts/sync-web.mjs
+      - go -C backend build -o ../.build/qr-inspector ./cmd/api
+
+  web:deps:
+    internal: true
+    dir: web
+    sources: [package.json, package-lock.json]
+    generates: [node_modules/.package-lock.json]
+    cmds: [npm ci --no-audit --no-fund --fetch-retries=1]
+
+  web:build:
+    desc: Проверить TypeScript и собрать интерфейс
+    deps: [web:deps]
+    dir: web
+    cmds: [npm run build]
+
+  test:
+    desc: Проверить Go, SSRF, сравнение доменов, QR и жизненный цикл камеры
+    cmds:
+      - task: test:go
+      - task: test:web
+
+  test:go:
+    desc: Go race tests, coverage и vet
+    deps: [build]
+    dir: backend
+    cmds:
+      - go test -race -count=1 -cover ./...
+      - go vet ./...
+
+  test:web:
+    desc: Проверить декодер QR и отмену сканирования камеры
+    deps: [web:deps]
+    dir: web
+    cmds:
+      - npm test
+      - node --test tests/camera-session.test.mjs
+
+  dev:
+    desc: Запустить Vite для разработки интерфейса
+    deps: [web:deps]
+    dir: web
+    cmds: [npm run dev]
+
+  audit:
+    desc: Проверить зависимости npm и вызываемые уязвимые символы Go
+    deps: [build]
+    cmds:
+      - npm --prefix web audit
+      - go -C backend run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+
+  test:isolation:
+    desc: Проверить Docker firewall и HTTPS на loopback, затем удалить тестовые контейнеры
+    cmds: [node scripts/test-isolation.mjs]

@@ -1,0 +1,15 @@
+# Зависимости и результаты сборки
+web/node_modules/
+web/dist/
+backend/internal/webui/dist/
+.build/
+.task/
+
+# Локальные настройки и секреты
+.env
+.env.*
+!.env.example
+.certs/
+.idea/
+.vscode/
+.DS_Store

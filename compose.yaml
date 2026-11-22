@@ -1,0 +1,49 @@
+services:
+  egress:
+    build:
+      context: .
+      target: firewall
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 32
+    mem_limit: 64m
+    environment:
+      PORT: ${PORT:-8443}
+    ports:
+      - '${LISTEN_IP:-127.0.0.1}:${PORT:-8443}:${PORT:-8443}'
+    healthcheck:
+      test: [CMD, test, -f, /tmp/ready]
+      interval: 2s
+      timeout: 1s
+      retries: 10
+  app:
+    build:
+      context: .
+      target: app
+    network_mode: service:egress
+    depends_on:
+      egress:
+        condition: service_healthy
+        restart: true
+    cap_drop: [ALL]
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    pids_limit: 64
+    mem_limit: 256m
+    cpus: 1.0
+    environment:
+      BIND_IP: 0.0.0.0
+      PORT: ${PORT:-8443}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?Set PUBLIC_ORIGIN}
+      TLS_CERT: /run/secrets/tls_cert
+      TLS_KEY: /run/secrets/tls_key
+      DNS_MODE: cloudflare
+    secrets: [tls_cert, tls_key]
+secrets:
+  tls_cert:
+    file: ${TLS_CERT:?Set TLS_CERT}
+  tls_key:
+    file: ${TLS_KEY:?Set TLS_KEY}

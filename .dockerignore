@@ -1,0 +1,16 @@
+.build
+.task
+.certs
+.env
+.env.*
+.git
+.idea
+.vscode
+.DS_Store
+web/node_modules
+web/dist
+web/tests
+backend/internal/webui/dist
+**/*_test.go
+docs
+README.md
