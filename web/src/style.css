@@ -1297,3 +1297,56 @@ footer {
     scroll-behavior: auto;
   }
 }
+.workflow-tabs {
+  max-width: 510px;
+}
+.registry-fields {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 6px;
+  margin: 0 0 18px;
+  min-width: 0;
+}
+.registry-fields legend,
+.sticker-result h3 {
+  font-weight: 650;
+  margin: 0 0 12px;
+}
+.registry-fields select {
+  width: 100%;
+  margin: 6px 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+}
+.register-form {
+  margin-top: 0;
+}
+.register-form label:not(:first-child) {
+  margin-top: 12px;
+}
+.register-form .original-picker {
+  display: block;
+  font-size: 14px;
+}
+.original-picker input {
+  padding: 6px;
+  font-size: 14px;
+  margin-top: 4px;
+}
+.registry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.sticker-result {
+  padding: 14px;
+  border: 1px solid var(--status-line);
+  border-radius: 10px;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.sticker-result p {
+  margin-bottom: 0;
+}

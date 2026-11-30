@@ -27,8 +27,13 @@ export function resultView(result: Result) {
         comparison.severity === 'warning' && ['lookalike', 'embedded'].includes(comparison.status),
     ) ?? comparisons.find((comparison) => comparison.severity === 'warning')
   const incomplete = !!result.chain && result.chain.status !== 'complete'
-  const caution = warnings.length > 0
-  const title = resultTitle(caution, incomplete, mismatch)
+  const stickerChanged = !!result.sticker?.differences.length
+  const caution = stickerChanged || warnings.length > 0
+  const title = stickerChanged
+    ? 'Адрес наклейки отличается от записи'
+    : result.sticker && !caution && !incomplete
+      ? 'Адрес наклейки совпадает с записью'
+      : resultTitle(caution, incomplete, mismatch)
   const displayURL = result.chain?.final_url ?? result.chain?.last_response_url
   const observation = result.domains
     ?.slice()

@@ -55,6 +55,33 @@ function ComparisonDetails({ comparison }: { comparison: Comparison }) {
   )
 }
 
+export function StickerDetails({ sticker }: { sticker: NonNullable<Result['sticker']> }) {
+  return (
+    <div className="sticker-result">
+      <h3>{sticker.place}</h3>
+      <dl className="compare-list">
+        <div>
+          <dt>В реестре</dt>
+          <dd>
+            <bdi dir="ltr">{sticker.address}</bdi>
+          </dd>
+        </div>
+        <div>
+          <dt>На наклейке</dt>
+          <dd>
+            <bdi dir="ltr">{sticker.actual}</bdi>
+          </dd>
+        </div>
+      </dl>
+      <p>
+        {sticker.differences.length
+          ? `Отличия от записи — ${sticker.differences.join(', ')}. QR мог быть подменён. Сверьте наклейку с оригиналом заведения.`
+          : 'Полный адрес совпадает с зарегистрированным для этого места.'}
+      </p>
+    </div>
+  )
+}
+
 export function ResultCard({ result, onAgain }: { result: Result; onAgain?: () => void }) {
   const view = resultView(result)
   const { mismatch, comparisons, incomplete, caution } = view
@@ -103,6 +130,7 @@ export function ResultCard({ result, onAgain }: { result: Result; onAgain?: () =
         </span>
       </div>
       <h2>{view.title}</h2>
+      {result.sticker && <StickerDetails sticker={result.sticker} />}
       <div className="domain-box">
         <span className="mini-label">
           {final
@@ -127,14 +155,20 @@ export function ResultCard({ result, onAgain }: { result: Result; onAgain?: () =
             Ожидали <bdi dir="ltr">{expected}</bdi>
             {matches && ['match', 'subdomain'].includes(matches.status) && (
               <span className="match-caption">
-                {matches.status === 'subdomain' ? 'Это его поддомен' : 'Совпадает'}
+                {matches.status === 'subdomain'
+                  ? 'Это его поддомен'
+                  : result.sticker
+                    ? 'Домен совпадает'
+                    : 'Совпадает'}
                 {same ? ' до и после переходов' : ''}
               </span>
             )}
           </p>
         )}
       </div>
-      <p className="main-reason">{view.reason}</p>
+      {(!result.sticker?.differences.length || mismatch || view.primaryFinding || incomplete) && (
+        <p className="main-reason">{view.reason}</p>
+      )}
       {warningDomain && warningDomain !== view.domain && (
         <div className="earlier-warning">
           <span>{stageLabel(warningStage, warningStep)}: найден признак риска</span>
@@ -164,7 +198,9 @@ export function ResultCard({ result, onAgain }: { result: Result; onAgain?: () =
             ? incomplete
               ? 'Переходы проверены не полностью'
               : 'HTTP-переходы проверены'
-            : 'Проверено только написание'}
+            : result.sticker
+              ? 'Проверены адрес наклейки и домен'
+              : 'Проверено только написание'}
         </strong>
         <p>
           {incomplete
@@ -254,7 +290,7 @@ export function ResultCard({ result, onAgain }: { result: Result; onAgain?: () =
       </details>
       {onAgain && (
         <button type="button" className="secondary check-again" onClick={onAgain}>
-          Проверить другую ссылку
+          {result.sticker ? 'Проверить другую наклейку' : 'Проверить другую ссылку'}
         </button>
       )}
     </section>

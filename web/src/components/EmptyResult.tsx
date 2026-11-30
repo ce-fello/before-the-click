@@ -1,6 +1,6 @@
-type Props = { busy: 'qr' | 'check' | null }
+type Props = { busy: 'qr' | 'check' | null; registry?: boolean }
 
-export function EmptyResult({ busy }: Props) {
+export function EmptyResult({ busy, registry }: Props) {
   return (
     <section className="empty-state">
       <div className="empty-graphic" aria-hidden="true">
@@ -10,26 +10,32 @@ export function EmptyResult({ busy }: Props) {
         </span>
         <span className="graphic-dot" />
       </div>
-      <p className="eyebrow">ПОНЯТЬ, ПРЕЖДЕ ЧЕМ ОТКРЫТЬ</p>
-      <h2>{busy ? 'Разбираемся в деталях…' : 'Ссылка расскажет о себе'}</h2>
+
+      <h2>
+        {busy ? 'Разбираемся в деталях…' : registry ? 'Результат сверки' : 'Результат проверки'}
+      </h2>
       <p>
         {busy === 'qr'
           ? 'Читаем изображение прямо в браузере. Оно никуда не отправляется.'
           : busy === 'check'
             ? 'Проверяем адрес. Проследим HTTP-переходы, если вы включили эту опцию.'
-            : 'Покажем настоящий домен, подозрительные символы и доступные сведения о переходах.'}
+            : registry
+              ? 'Здесь появятся два адреса — сохранённый для выбранного места и считанный с наклейки. При расхождении вы увидите, какая часть ссылки изменилась.'
+              : 'Покажем настоящий домен, подозрительные символы и доступные сведения о переходах.'}
       </p>
-      <ol className="promise-list">
-        <li>
-          <span>01</span>Адрес вместо догадок
-        </li>
-        <li>
-          <span>02</span>Причины вместо оценки «на глаз»
-        </li>
-        <li>
-          <span>03</span>Ограничения вместо ложной уверенности
-        </li>
-      </ol>
+      {!registry && (
+        <ol className="promise-list">
+          <li>
+            <span>01</span>Адрес вместо догадок
+          </li>
+          <li>
+            <span>02</span>Причины вместо оценки «на глаз»
+          </li>
+          <li>
+            <span>03</span>Ограничения вместо ложной уверенности
+          </li>
+        </ol>
+      )}
     </section>
   )
 }

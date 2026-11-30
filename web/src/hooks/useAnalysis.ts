@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
+import { compareSticker, readPoint, type TrustedQR } from '../lib/registry'
 import type { Result } from '../lib/types'
 const ANALYSIS_TIMEOUT_MS = 16000
 
 export type ErrorField = 'url' | 'expected' | null
 export function useAnalysis() {
   const [result, setResult] = useState<Result | null>(null)
+  const [sticker, setSticker] = useState<Result['sticker']>()
   const [error, setErrorText] = useState('')
   const [errorField, setErrorField] = useState<ErrorField>(null)
   const [checking, setChecking] = useState(false)
@@ -16,13 +18,17 @@ export function useAnalysis() {
   }
   function reset() {
     setResult(null)
+    setSticker(undefined)
     setError('')
   }
-  async function analyze(input: {
-    url: string
-    expected_domain: string
-    follow_redirects: boolean
-  }) {
+  async function analyze(
+    input: {
+      url: string
+      expected_domain: string
+      follow_redirects: boolean
+    },
+    point: TrustedQR | null = null,
+  ) {
     if (active.current) return
     reset()
     setChecking(true)
@@ -30,6 +36,23 @@ export function useAnalysis() {
     active.current = controller
     const timer = setTimeout(() => controller.abort(), ANALYSIS_TIMEOUT_MS)
     try {
+      let sticker: Result['sticker']
+      if (point) {
+        const saved = await readPoint(point.place)
+        if (!saved || saved.address !== point.address)
+          throw Error('Запись реестра изменилась. Обновите страницу и выберите место заново.')
+        try {
+          sticker = compareSticker(saved, input.url)
+        } catch (e) {
+          throw Error(
+            `Возможна подмена QR. Адрес наклейки нельзя подтвердить по реестру. ${e instanceof Error ? e.message : ''}`,
+          )
+        }
+        controller.signal.throwIfAborted()
+        setSticker(sticker)
+        input = { ...input, expected_domain: new URL(saved.address).hostname }
+      }
+      controller.signal.throwIfAborted()
       const response = await fetch('/api/v1/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -47,7 +70,7 @@ export function useAnalysis() {
         )
         return
       }
-      setResult(data)
+      setResult({ ...data, sticker })
     } catch (error) {
       setError(analysisErrorMessage(error, controller.signal.aborted))
     } finally {
@@ -58,6 +81,7 @@ export function useAnalysis() {
   }
   return {
     result,
+    sticker,
     error,
     errorField,
     checking,
