@@ -36,6 +36,7 @@ export type Comparison = {
   differences: Difference[]
 }
 export type Result = {
+  sticker?: ReturnType<typeof import('./registry').compareSticker>
   risk: Risk
   expected_checked?: boolean
   registered_domain?: string

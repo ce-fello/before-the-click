@@ -49,9 +49,13 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.clearAllMocks()
 })
+function renderOneOff() {
+  render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: 'Разовая проверка' }))
+}
 const photo = () => new File(['image'], 'screen.png', { type: 'image/png' })
 it('pastes an image, decodes locally and never automatically posts the URL', async () => {
-  render(<App />)
+  renderOneOff()
   await screen.findByRole('textbox', { name: 'Адрес сайта' })
   fireEvent.paste(screen.getByRole('textbox', { name: 'Адрес сайта' }), {
     clipboardData: { files: [photo()] },
@@ -62,7 +66,7 @@ it('pastes an image, decodes locally and never automatically posts the URL', asy
   expect(vi.mocked(fetch).mock.calls.every((call) => call[1]?.method !== 'POST')).toBe(true)
 })
 it('clears a previously decoded address when the next photo fails', async () => {
-  render(<App />)
+  renderOneOff()
   fireEvent.click(screen.getByRole('button', { name: 'Фото QR' }))
   const upload = screen.getByLabelText('Файл QR-кода')
   fireEvent.change(upload, { target: { files: [photo()] } })
@@ -82,7 +86,7 @@ it('clears a previously decoded address when the next photo fails', async () => 
   ).toBe(true)
 })
 it('supports keyboard crop controls and passes the selected area to decoding', async () => {
-  render(<App />)
+  renderOneOff()
   fireEvent.click(screen.getByRole('button', { name: 'Фото QR' }))
   fireEvent.change(screen.getByLabelText('Файл QR-кода'), { target: { files: [photo()] } })
   fireEvent.click(await screen.findByRole('button', { name: 'Выделить область QR на фото' }))
@@ -106,7 +110,7 @@ it('supports keyboard crop controls and passes the selected area to decoding', a
   expect(URL.revokeObjectURL).toHaveBeenCalled()
 })
 it('switching from crop to URL leaves the submit button usable', async () => {
-  render(<App />)
+  renderOneOff()
   fireEvent.click(screen.getByRole('button', { name: 'Фото QR' }))
   fireEvent.change(screen.getByLabelText('Файл QR-кода'), { target: { files: [photo()] } })
   fireEvent.click(await screen.findByRole('button', { name: 'Выделить область QR на фото' }))
@@ -119,7 +123,7 @@ it('switching from crop to URL leaves the submit button usable', async () => {
   ).toBe(false)
 })
 it('previews the extracted expected domain before submitting', () => {
-  render(<App />)
+  renderOneOff()
   fireEvent.change(screen.getByRole('textbox', { name: /Какой сайт вы ожидали/ }), {
     target: { value: 'https://example.com/account?next=evil.net' },
   })
@@ -138,7 +142,7 @@ async function loadPhoto() {
 const network = () =>
   screen.getByRole('checkbox', { name: /Проследить переадресации/ }) as HTMLInputElement
 it('preserves disabled network mode across upload, crop, camera and paste', async () => {
-  render(<App />)
+  renderOneOff()
   fireEvent.click(network())
   await loadPhoto()
   expect(network().checked).toBe(false)
@@ -169,7 +173,7 @@ it('preserves disabled network mode across upload, crop, camera and paste', asyn
   expect(JSON.parse(post[1]!.body as string).follow_redirects).toBe(false)
 })
 it('cancel crop restores the decoded link and clicking active photo tab does nothing', async () => {
-  render(<App />)
+  renderOneOff()
   await loadPhoto()
   fireEvent.click(screen.getByRole('button', { name: 'Фото QR' }))
   expect(
@@ -186,7 +190,7 @@ it('cancel crop restores the decoded link and clicking active photo tab does not
   expect(screen.getByRole('button', { name: 'Выделить область QR на фото' })).toBeTruthy()
 })
 it('rejecting multiple pasted images leaves crop and recovery controls intact', async () => {
-  render(<App />)
+  renderOneOff()
   await loadPhoto()
   fireEvent.click(screen.getByRole('button', { name: 'Выделить область QR на фото' }))
   fireEvent.paste(screen.getByRole('heading', { name: 'Выделите QR целиком' }), {
@@ -208,7 +212,7 @@ it('cancelling photo decode ignores its late result and permits a fresh upload',
         resolve = done
       }),
   )
-  render(<App />)
+  renderOneOff()
   fireEvent.click(screen.getByRole('button', { name: 'Фото QR' }))
   fireEvent.change(screen.getByLabelText('Файл QR-кода'), { target: { files: [photo()] } })
   await waitFor(() => expect(resolve).toBeTypeOf('function'))
@@ -239,7 +243,7 @@ it('links validation errors to the specific field', async () => {
         },
       ),
   )
-  render(<App />)
+  renderOneOff()
   const input = screen.getByRole('textbox', { name: 'Адрес сайта' })
   fireEvent.change(input, { target: { value: 'https://xn--example-.com' } })
   fireEvent.click(screen.getByRole('button', { name: 'Проверить адрес' }))
@@ -279,7 +283,7 @@ it('examples respect the network preference and a new check clears their expecte
         { headers: { 'Content-Type': 'application/json' } },
       ),
   )
-  render(<App />)
+  renderOneOff()
   fireEvent.click(network())
   fireEvent.click(await screen.findByRole('button', { name: /Пример адреса/ }))
   expect(network().checked).toBe(false)
